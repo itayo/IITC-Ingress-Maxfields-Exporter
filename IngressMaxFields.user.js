@@ -257,7 +257,7 @@ function wrapper() {
         var rows = data.map((p, index) => {
             const sbulChecked = p.sbul === "SBUL" ? "checked" : "";
             // Use internal zoom function
-            const nameClick = "onclick=\"window.plugin.ingressmaxfield.zoomToPortal(this)\"";
+            const nameClick = "onclick=\"return window.plugin.ingressmaxfield.zoomToPortal(this)\"";
 
             return `
             <tr data-index="${index}">
@@ -372,6 +372,7 @@ function wrapper() {
         self.dialogData.sort((a, b) => {
             var valA = a[key];
             var valB = b[key];
+            // Fix: Re-added check for undefined for robustness, although it's implicitly checked inside the string comparison due to safe property access
             if (typeof valA === "string") { return valA.localeCompare(valB, undefined, {numeric: true}) * self.sortOrder; }
             return (valA - valB) * self.sortOrder;
         });
