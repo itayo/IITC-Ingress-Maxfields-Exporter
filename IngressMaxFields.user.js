@@ -300,7 +300,7 @@ function wrapper() {
     self.setup = function init() {
         // add controls to toolbox
         var link = $("<a onclick=\"window.plugin.ingressmaxfield.gen();\" title=\"Generate a CSV list of portals and locations for use with www.ingress-maxfield.com.\">IMF Export</a>");
-        $("#toolbox").append(link);
+        $("#toolbox_component").append(link);
         // delete self to ensure init can't be run again
         delete self.init;
     };
