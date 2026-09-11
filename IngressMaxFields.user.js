@@ -2,7 +2,7 @@
 // @id iitc-plugin-ingressmaxfield@stenyg
 // @name IITC plugin: Ingress Maxfields
 // @category Information
-// @version 0.2.0.0
+// @version 0.2.1.0
 // @namespace http://github.com/jonatkins/ingress-intel-total-conversion
 // @updateURL http://github.com/itayo/IITC-Ingress-Maxfields-Exporter/raw/master/IngressMaxFields.user.js
 // @downloadURL http://github.com/itayo/IITC-Ingress-Maxfields-Exporter/raw/master/IngressMaxFields.user.js
@@ -188,8 +188,8 @@ function wrapper() {
         $form.val(self.genStrFromBookmarkFolder(folder));
     };
 
-    self.showDialog = function showDialog(o, b) {
-        var data = `
+    self.buildFormHtml = function buildFormHtml(o, b) {
+        return `
         <form name='maxfield' action='https://www.ingress-maxfield.com/submit.php' enctype='multipart/form-data' method='post' target='_blank'>
             <div class="row">
                 <div id='form_area' class="column" style="float:left;width:80%;box-sizing: border-box;padding-right: 10px;">
@@ -263,20 +263,30 @@ function wrapper() {
             </div>
         </form>
         `;
+    };
+
+    self.showDialog = function showDialog(html) {
         var dia = window.dialog({
             title: "www.ingress-maxfield.com: Field your future",
-            html: data
+            html: html
         }).parent();
         $(".ui-dialog-buttonpane", dia).remove();
         dia.css("width", "600px").css("top", ($(window).height() - dia.height()) / 2).css("left", ($(window).width() - dia.width()) / 2);
         return dia;
     };
 
+    self.showMobile = function showMobile(html) {
+        return $('<div id="ingressmaxfield" class="mobile">').html(html).appendTo(document.body);
+    };
+
     self.gen = function gen() {
         var o = self.checkPortals(window.portals);
         var bookmarks = self.checkBookmarks();
-        var dialog = self.showDialog(o.list, bookmarks);
-        return dialog;
+        var html = self.buildFormHtml(o.list, bookmarks);
+        if (window.useAppPanes()) {
+            return self.showMobile(html);
+        }
+        return self.showDialog(html);
     };
 
     // Return a list of portal bookmark folders
@@ -296,12 +306,50 @@ function wrapper() {
         return res;
     };
 
+    self.onPaneChanged = function onPaneChanged(pane) {
+        if (pane === 'plugin-ingressmaxfield') {
+            self.gen();
+        } else {
+            $('#ingressmaxfield').remove();
+        }
+    };
+
     // setup function called by IITC
     self.setup = function init() {
-        // add controls to toolbox
-        var link = $("<a onclick=\"window.plugin.ingressmaxfield.gen();\" title=\"Generate a CSV list of portals and locations for use with www.ingress-maxfield.com.\">IMF Export</a>");
-        $("#toolbox").append(link);
-        // delete self to ensure init can't be run again
+        if (window.useAppPanes()) {
+            $('<style>').prop('type', 'text/css').html(`
+                #ingressmaxfield.mobile {
+                    background: transparent;
+                    border: 0 none;
+                    height: 100%;
+                    width: 100%;
+                    left: 0;
+                    top: 0;
+                    position: absolute;
+                    overflow: auto;
+                    box-sizing: border-box;
+                    padding: 8px;
+                    padding-top: calc(var(--safe-area-inset-top, 0px) + 8px);
+                    padding-bottom: calc(var(--safe-area-inset-bottom, 0px) + 8px);
+                    padding-left: calc(var(--safe-area-inset-left, 0px) + 8px);
+                    padding-right: calc(var(--safe-area-inset-right, 0px) + 8px);
+                }
+                #ingressmaxfield.mobile .row {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                }
+                #ingressmaxfield.mobile .column {
+                    width: 100% !important;
+                    float: none !important;
+                }
+            `).appendTo('head');
+            window.app.addPane('plugin-ingressmaxfield', 'IMF Export', 'ic_action_save');
+            window.addHook('paneChanged', self.onPaneChanged);
+        } else {
+            var link = $("<a onclick=\"window.plugin.ingressmaxfield.gen();\" title=\"Generate a CSV list of portals and locations for use with www.ingress-maxfield.com.\">IMF Export</a>");
+            $("#toolbox").append(link);
+        }
         delete self.init;
     };
     // IITC plugin setup
